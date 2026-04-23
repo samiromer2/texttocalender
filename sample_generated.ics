@@ -1,0 +1,15 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//texttocalender//Appointment Export//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:32a934c6-ad14-4bda-9e20-94a2a931fe36@texttocalender.local
+DTSTAMP:20260423T195157Z
+DTSTART:20260515T144500Z
+DTEND:20260515T154500Z
+SUMMARY:Appointment with PQCHC - Ottawa
+LOCATION:2529 Carling Avenue\, 2nd floor\, Ottawa
+DESCRIPTION:We are pleased to confirm your appointment with PQCHC - Ottawa on 15-May-2026 at 10:45 AM.\nThis appointment will be In Person\, 2529 Carling Avenue\, 2nd floor\, Ottawa. Please remember to bring Government-issued photo ID and your Social Insurance Number with you to the appointment.\nIf you need to reschedule\, please contact your Employment Consultant at the email provided.\nOluwabukola Egbowon\, email: m.egbowon@pqchc.com\n\nContact: Oluwabukola Egbowon | m.egbowon@pqchc.com
+END:VEVENT
+END:VCALENDAR
