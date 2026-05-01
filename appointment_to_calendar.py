@@ -40,21 +40,75 @@ def parse_subject(text: str) -> str:
     match = pattern.search(text)
     if match:
         return f"Appointment with {match.group(1).strip()}"
+    topic_match = re.search(r"\bTopic:\s*(.+)", text, re.IGNORECASE)
+    if topic_match:
+        return f"Workshop: {topic_match.group(1).strip()}"
     return "Appointment"
 
 
-def parse_datetime(text: str) -> datetime:
+def _to_local_datetime(naive_dt: datetime) -> datetime:
+    # Interpret parsed text as local time.
+    return naive_dt.astimezone()
+
+
+def _parse_time_component(time_text: str) -> datetime:
+    clean = time_text.strip().upper().replace(" ", "")
+    return datetime.strptime(clean, "%I:%M%p")
+
+
+def parse_datetime_range(text: str, default_duration_minutes: int) -> tuple[datetime, datetime]:
     pattern = re.compile(
         r"\bon\s+(\d{1,2}-[A-Za-z]{3}-\d{4})\s+at\s+(\d{1,2}:\d{2}\s*[APMapm]{2})",
         re.IGNORECASE,
     )
     match = pattern.search(text)
-    if not match:
-        raise ValueError("Could not parse appointment date/time from text.")
+    if match:
+        dt_string = f"{match.group(1)} {match.group(2).upper().replace(' ', '')}"
+        start_naive = datetime.strptime(dt_string, "%d-%b-%Y %I:%M%p")
+        start_dt = _to_local_datetime(start_naive)
+        return start_dt, start_dt + timedelta(minutes=default_duration_minutes)
 
-    dt_string = f"{match.group(1)} {match.group(2).upper().replace(' ', '')}"
-    naive_dt = datetime.strptime(dt_string, "%d-%b-%Y %I:%M%p")
-    return naive_dt.astimezone()
+    # Support formats like:
+    # Date: Tuesday, May 5th, 2026
+    # Time: 1:00 pm to 2:30 pm
+    date_match = re.search(r"\bDate:\s*(.+)", text, re.IGNORECASE)
+    time_match = re.search(r"\bTime:\s*(\d{1,2}:\d{2}\s*[APMapm]{2})(?:\s*to\s*(\d{1,2}:\d{2}\s*[APMapm]{2}))?", text, re.IGNORECASE)
+    if date_match and time_match:
+        date_text = date_match.group(1).strip()
+        # Remove weekday prefix and ordinal suffixes (5th -> 5).
+        date_text = re.sub(r"^[A-Za-z]+,\s*", "", date_text)
+        date_text = re.sub(r"(\d{1,2})(st|nd|rd|th)\b", r"\1", date_text, flags=re.IGNORECASE)
+        date_obj = datetime.strptime(date_text, "%B %d, %Y")
+
+        start_time = _parse_time_component(time_match.group(1))
+        start_naive = datetime(
+            year=date_obj.year,
+            month=date_obj.month,
+            day=date_obj.day,
+            hour=start_time.hour,
+            minute=start_time.minute,
+        )
+        start_dt = _to_local_datetime(start_naive)
+
+        end_time_text = time_match.group(2)
+        if end_time_text:
+            end_time = _parse_time_component(end_time_text)
+            end_naive = datetime(
+                year=date_obj.year,
+                month=date_obj.month,
+                day=date_obj.day,
+                hour=end_time.hour,
+                minute=end_time.minute,
+            )
+            end_dt = _to_local_datetime(end_naive)
+            if end_dt <= start_dt:
+                end_dt = start_dt + timedelta(minutes=default_duration_minutes)
+        else:
+            end_dt = start_dt + timedelta(minutes=default_duration_minutes)
+
+        return start_dt, end_dt
+
+    raise ValueError("Could not parse appointment date/time from text.")
 
 
 def parse_location(text: str) -> str:
@@ -65,6 +119,14 @@ def parse_location(text: str) -> str:
     virtual = re.search(r"This appointment will be\s+Virtual(?:,\s*(.+?))?(?:\.|\n)", text, re.IGNORECASE)
     if virtual:
         return (virtual.group(1) or "Virtual appointment").strip()
+
+    method_match = re.search(r"\bMethod:\s*(.+)", text, re.IGNORECASE)
+    if method_match and method_match.group(1).strip().lower().startswith("virtual"):
+        return "Virtual"
+
+    url_match = re.search(r"https?://\S+", text, re.IGNORECASE)
+    if url_match:
+        return url_match.group(0).strip()
 
     return ""
 
@@ -88,8 +150,7 @@ def parse_appointment_text(raw_text: str, default_duration_minutes: int = 60) ->
     warnings: list[str] = []
 
     subject = parse_subject(text)
-    start_dt = parse_datetime(text)
-    end_dt = start_dt + timedelta(minutes=default_duration_minutes)
+    start_dt, end_dt = parse_datetime_range(text, default_duration_minutes)
     location = parse_location(text)
     contact_name, contact_email = parse_contact(text)
     notes = parse_notes(text)

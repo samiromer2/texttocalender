@@ -1,0 +1,15 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//texttocalender//Appointment Export//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:394d4719-5ebd-4166-b20f-17235e59fb1b@texttocalender.local
+DTSTAMP:20260501T153424Z
+DTSTART:20260505T170000Z
+DTEND:20260505T183000Z
+SUMMARY:Workshop: Ottawa Public Library
+LOCATION:Virtual
+DESCRIPTION:Here are the details for the next workshop which is a virtual workshop:\nDate: Tuesday\, May 5th\, 2026\nTime: 1:00 pm to 2:30 pm\nTopic: Ottawa Public Library\nSpeaker: Emily Wood\nMethod: Virtual\nLink:\n---------------------------------- Do Not Modify ----------------------------------\nJawahir Shirwa has invited you to a Telus Business Connect Video Meeting.\nPlease join using this link:\nhttps://video.businessconnect.telus.com/join/105397837
+END:VEVENT
+END:VCALENDAR
